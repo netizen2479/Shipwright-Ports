@@ -74,7 +74,7 @@
         android:layout_width="96dp"
         android:layout_height="96dp"
         android:src="@drawable/ic_cross"
-        android:alpha="0.45"
+        android:alpha="0.80"
         android:layout_marginStart="16dp"
         android:layout_marginTop="140dp"
         app:layout_constraintStart_toStartOf="parent"
@@ -138,7 +138,7 @@
             android:layout_gravity="center_vertical|start"
             android:background="@drawable/ic_button"
             android:text="Y"
-            android:textColor="#25FFFFFF"/>
+            android:textColor="#FFF6E8BC"/>
 
         <Button
             android:id="@+id/buttonX"
@@ -147,7 +147,7 @@
             android:layout_gravity="top|center_horizontal"
             android:background="@drawable/ic_button"
             android:text="X"
-            android:textColor="#25FFFFFF"/>
+            android:textColor="#FFF6E8BC"/>
 
         <Button
             android:id="@+id/buttonB"
@@ -156,7 +156,7 @@
             android:layout_gravity="bottom|center_horizontal"
             android:background="@drawable/ic_button"
             android:text="B"
-            android:textColor="#25FFFFFF"/>
+            android:textColor="#FFF6E8BC"/>
 
         <Button
             android:id="@+id/buttonA"
@@ -165,7 +165,7 @@
             android:layout_gravity="center_vertical|end"
             android:background="@drawable/ic_button"
             android:text="A"
-            android:textColor="#25FFFFFF"/>
+            android:textColor="#FFF6E8BC"/>
     </FrameLayout>
 
     <!-- Shoulder Buttons -->
@@ -179,7 +179,7 @@
         android:text="L"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/buttonZL"
-        android:textColor="#25FFFFFF"/>
+        android:textColor="#FFF6E8BC"/>
 
     <Button
         android:id="@+id/buttonZR"
@@ -191,7 +191,7 @@
         android:text="ZR"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        android:textColor="#25FFFFFF"/>
+        android:textColor="#FFF6E8BC"/>
 
     <Button
         android:id="@+id/buttonZL"
@@ -203,7 +203,7 @@
         android:text="ZL"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        android:textColor="#25FFFFFF"/>
+        android:textColor="#FFF6E8BC"/>
 
     <Button
         android:id="@+id/buttonRB"
@@ -215,7 +215,7 @@
         android:text="R"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/buttonZR"
-        android:textColor="#25FFFFFF"/>
+        android:textColor="#FFF6E8BC"/>
 
     <!-- Start and Back Buttons -->
     <Button
@@ -229,7 +229,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        android:textColor="#25FFFFFF"/>
+        android:textColor="#FFF6E8BC"/>
 
     <Button
         android:id="@+id/buttonStart"
@@ -242,7 +242,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        android:textColor="#25FFFFFF"/>
+        android:textColor="#FFF6E8BC"/>
 </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Toggle Button -->
