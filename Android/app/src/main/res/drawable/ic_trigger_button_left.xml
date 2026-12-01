@@ -5,10 +5,10 @@
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
-                    <solid android:color="#10FFFFFF" /> <!-- Darker color when pressed -->
+                    <solid android:color="#CC397D50" /> <!-- Darker color when pressed -->
                     <stroke
                         android:width="2dp"
-                        android:color="#25FFFFFF" />
+                        android:color="#BBD6B96D" />
                     <size
                         android:width="25dp"
                         android:height="25dp" />
@@ -27,10 +27,10 @@
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
-                    <solid android:color="#20FFFFFF" /> <!-- Default color -->
+                    <solid android:color="#8024563B" /> <!-- Default color -->
                     <stroke
                         android:width="2dp"
-                        android:color="#25FFFFFF" />
+                        android:color="#BBD6B96D" />
                     <size
                         android:width="25dp"
                         android:height="25dp" />
