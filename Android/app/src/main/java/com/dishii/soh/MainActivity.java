@@ -1031,7 +1031,7 @@ public class MainActivity extends SDLActivity{
         if (leftJoystick == null) {
             return;
         }
-        boolean floating = preferences.getBoolean(PREF_TOUCH_LEFT_STICK_FLOATING, true);
+        boolean floating = preferences.getBoolean(PREF_TOUCH_LEFT_STICK_FLOATING, false);
         if (!floating && !Float.isNaN(leftStickFixedX)) {
             leftJoystick.setX(leftStickFixedX);
             leftJoystick.setY(leftStickFixedY);
@@ -1217,7 +1217,7 @@ public class MainActivity extends SDLActivity{
     }
 
     private void setupFloatingJoystick(FrameLayout touchArea) {
-        final float maxRadius = dpToPixels(51);
+        final float maxRadius = dpToPixels(37);
         leftJoystick.post(() -> {
             leftStickFixedX = leftJoystick.getX();
             leftStickFixedY = leftJoystick.getY();
@@ -1229,7 +1229,7 @@ public class MainActivity extends SDLActivity{
             }
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    boolean floating = preferences.getBoolean(PREF_TOUCH_LEFT_STICK_FLOATING, true);
+                    boolean floating = preferences.getBoolean(PREF_TOUCH_LEFT_STICK_FLOATING, false);
                     if (floating) {
                         leftStickStartX = event.getX();
                         leftStickStartY = event.getY();
@@ -1261,9 +1261,15 @@ public class MainActivity extends SDLActivity{
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    leftJoystickKnob.setX(
+                        (leftJoystick.getWidth() -
+                         leftJoystickKnob.getWidth()) / 2.0f);
+                    leftJoystickKnob.setY(
+                        (leftJoystick.getHeight() -
+                         leftJoystickKnob.getHeight()) / 2.0f);
                     setAxis(ControllerButtons.AXIS_LX, (short) 0);
                     setAxis(ControllerButtons.AXIS_LY, (short) 0);
-                    if (preferences.getBoolean(PREF_TOUCH_LEFT_STICK_FLOATING, true)) {
+                    if (preferences.getBoolean(PREF_TOUCH_LEFT_STICK_FLOATING, false)) {
                         leftJoystick.setVisibility(View.INVISIBLE);
                     }
                     return true;
