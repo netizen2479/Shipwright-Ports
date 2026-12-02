@@ -981,7 +981,28 @@ public class MainActivity extends SDLActivity{
         setupLookAround(rightScreenArea);
 
         setupToggleButton(buttonToggle,buttonGroup);
-        buttonToggle.setOnLongClickListener(v -> { showOcarinaTouchSettings(); return true; });
+        
+        Button editorButton = new Button(this);
+        editorButton.setText("\u2699");
+        editorButton.setTextSize(20);
+        editorButton.setTextColor(0xFFF6E8BC);
+        editorButton.setBackgroundResource(R.drawable.ic_button);
+        editorButton.setContentDescription("Editor de controles");
+
+        androidx.constraintlayout.widget.ConstraintLayout.LayoutParams editorParams =
+            new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(
+                dpToPixels(38), dpToPixels(38));
+
+        editorParams.endToEnd = 0;
+        editorParams.bottomToBottom = 0;
+        editorParams.setMarginEnd(dpToPixels(50));
+        editorParams.bottomMargin = dpToPixels(10);
+
+        ((ViewGroup) overlayView).addView(editorButton, editorParams);
+
+        editorButton.setOnClickListener(v -> showOcarinaTouchSettings());
+        editorButton.bringToFront();
+
         applyOcarinaTouchSettings();
         applyTouchLeftStickMode();
         applyTouchControlsVisibility();
