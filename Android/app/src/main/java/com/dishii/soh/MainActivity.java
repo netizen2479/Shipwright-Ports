@@ -981,6 +981,8 @@ public class MainActivity extends SDLActivity{
         setupLookAround(rightScreenArea);
 
         setupToggleButton(buttonToggle,buttonGroup);
+        buttonToggle.setOnLongClickListener(v -> { showOcarinaTouchSettings(); return true; });
+        applyOcarinaTouchSettings();
         applyTouchLeftStickMode();
         applyTouchControlsVisibility();
 
@@ -1073,6 +1075,56 @@ public class MainActivity extends SDLActivity{
         addTouchListener(buttonB, ControllerButtons.BUTTON_B);
         addTouchListener(buttonX, ControllerButtons.BUTTON_X);
         addTouchListener(buttonY, ControllerButtons.BUTTON_Y);
+        applyOcarinaTouchSettings();
+    }
+
+    private void applyOcarinaTouchSettings() {
+        if (overlayView == null) return;
+        View cluster = overlayView.findViewById(R.id.action_button_cluster);
+        if (cluster == null) return;
+        float size = Math.max(60, Math.min(100, preferences.getInt("ocarinaActionSize", 100))) / 100f;
+        float opacity = Math.max(20, Math.min(100, preferences.getInt("ocarinaActionOpacity", 100))) / 100f;
+        cluster.setScaleX(size);
+        cluster.setScaleY(size);
+        cluster.setAlpha(opacity);
+    }
+
+    private void showOcarinaTouchSettings() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int pad = dpToPixels(20);
+        panel.setPadding(pad, pad, pad, pad);
+        addOcarinaTouchSlider(panel, "Tamaño ABXY", "ocarinaActionSize", 60);
+        addOcarinaTouchSlider(panel, "Opacidad ABXY", "ocarinaActionOpacity", 20);
+        new AlertDialog.Builder(this)
+                .setTitle("OcarinaNative - Controles")
+                .setView(panel)
+                .setPositiveButton("Cerrar", null)
+                .setNeutralButton("Restaurar", (dialog, which) -> {
+                    preferences.edit().remove("ocarinaActionSize").remove("ocarinaActionOpacity").apply();
+                    applyOcarinaTouchSettings();
+                }).show();
+    }
+
+    private void addOcarinaTouchSlider(LinearLayout panel, String name, String key, int minimum) {
+        TextView label = new TextView(this);
+        int initial = Math.max(minimum, Math.min(100, preferences.getInt(key, 100)));
+        label.setText(name + ": " + initial + "%");
+        panel.addView(label);
+        android.widget.SeekBar slider = new android.widget.SeekBar(this);
+        slider.setMax(100 - minimum);
+        slider.setProgress(initial - minimum);
+        panel.addView(slider);
+        slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                int value = minimum + progress;
+                label.setText(name + ": " + value + "%");
+                preferences.edit().putInt(key, value).apply();
+                applyOcarinaTouchSettings();
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
     }
 
     private void configureFaceButton(Button button, int widthDp, int heightDp, int gravity,
