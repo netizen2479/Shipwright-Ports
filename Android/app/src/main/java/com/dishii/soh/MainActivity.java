@@ -1000,7 +1000,29 @@ public class MainActivity extends SDLActivity{
 
         ((ViewGroup) overlayView).addView(editorButton, editorParams);
 
-        editorButton.setOnClickListener(v -> showOcarinaTouchSettings());
+        touchEditor = new TouchLayoutEditor(this, preferences, buttonGroup, editorButton,
+                new View[]{leftJoystick, overlayView.findViewById(R.id.dpad_cluster), buttonA, buttonB,
+                        buttonX, buttonY, buttonLB, buttonRB, buttonZL, buttonZR, buttonStart, buttonBack},
+                new String[]{"Joystick", "Cruceta", "A", "B", "X", "Y", "L", "R", "ZL", "ZR", "Start", "Back"});
+        setupJoystick(leftJoystick, leftJoystickKnob, true);
+        editorButton.setOnClickListener(v -> {
+            if (touchEditor.editing) {
+                touchEditor.close();
+                applyTouchControlsVisibility();
+            } else {
+                overlayView.post(() -> {
+                    long now = android.os.SystemClock.uptimeMillis();
+                    MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+                    getWindow().getDecorView().dispatchTouchEvent(cancel);
+                    cancel.recycle();
+                    DisableTouchArea();
+                    buttonGroup.setVisibility(View.VISIBLE);
+                    leftJoystick.setVisibility(View.VISIBLE);
+                    buttonToggle.setVisibility(View.GONE);
+                    touchEditor.open();
+                });
+            }
+        });
         editorButton.bringToFront();
 
         applyOcarinaTouchSettings();
@@ -1055,7 +1077,8 @@ public class MainActivity extends SDLActivity{
             return;
         }
         boolean floating = preferences.getBoolean(PREF_TOUCH_LEFT_STICK_FLOATING, false);
-        if (!floating && !Float.isNaN(leftStickFixedX)) {
+        if (!floating && touchEditor != null) touchEditor.position(leftJoystick);
+        if (!floating && touchEditor == null && !Float.isNaN(leftStickFixedX)) {
             leftJoystick.setX(leftStickFixedX);
             leftJoystick.setY(leftStickFixedY);
             leftJoystickKnob.setX(leftJoystick.getWidth() / 2.0f - leftJoystickKnob.getWidth() / 2.0f);
@@ -1099,18 +1122,13 @@ public class MainActivity extends SDLActivity{
         applyOcarinaTouchSettings();
     }
 
+    private TouchLayoutEditor touchEditor;
+
     private void applyOcarinaTouchSettings() {
-        if (overlayView == null) return;
-        View cluster = overlayView.findViewById(R.id.action_button_cluster);
-        if (cluster == null) return;
-        float size = Math.max(60, Math.min(100, preferences.getInt("ocarinaActionSize", 100))) / 100f;
-        float opacity = Math.max(20, Math.min(100, preferences.getInt("ocarinaActionOpacity", 100))) / 100f;
-        cluster.setScaleX(size);
-        cluster.setScaleY(size);
-        cluster.setAlpha(opacity);
+        if (touchEditor != null) touchEditor.refresh();
     }
 
-    private void showOcarinaTouchSettings() {
+    void showOcarinaTouchSettings() {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         int pad = dpToPixels(20);
@@ -1151,7 +1169,8 @@ public class MainActivity extends SDLActivity{
     private void configureFaceButton(Button button, int widthDp, int heightDp, int gravity,
                                      int marginStartDp, int marginTopDp,
                                      int marginEndDp, int marginBottomDp) {
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) button.getLayoutParams();
+        View anchor = touchEditor == null ? button : touchEditor.anchor(button);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) anchor.getLayoutParams();
         params.width = dpToPixels(widthDp);
         params.height = dpToPixels(heightDp);
         params.gravity = gravity;
@@ -1160,7 +1179,7 @@ public class MainActivity extends SDLActivity{
         params.setMargins(marginStart, dpToPixels(marginTopDp), marginEnd, dpToPixels(marginBottomDp));
         params.setMarginStart(marginStart);
         params.setMarginEnd(marginEnd);
-        button.setLayoutParams(params);
+        anchor.setLayoutParams(params);
     }
 
     private void setViewSize(View view, int widthDp, int heightDp) {
@@ -1176,14 +1195,12 @@ public class MainActivity extends SDLActivity{
 
     private void setTouchButtonPressed(Button button, boolean pressed) {
         button.setPressed(pressed);
-        float scale = pressed ? 0.92f : 1.0f;
+        float scale = (pressed ? 0.92f : 1.0f) * (touchEditor == null ? 1f : touchEditor.scale(button));
         button.animate().scaleX(scale).scaleY(scale).setDuration(60).start();
     }
 
     private void applyTouchControlsVisibility() {
-        if (overlayView == null) {
-            return;
-        }
+        if (overlayView == null || (touchEditor != null && touchEditor.editing)) return;
 
         boolean touchControlsDisabled = preferences.getBoolean(PREF_TOUCH_CONTROLS_DISABLED, false);
         overlayView.setVisibility(touchControlsDisabled ? View.GONE : View.VISIBLE);
@@ -1461,7 +1478,8 @@ public class MainActivity extends SDLActivity{
             joystickLayout.setOnTouchListener(new View.OnTouchListener() {
                 @Override
                 public boolean onTouch(View v, MotionEvent event) {
-                    switch (event.getAction()) {
+                    if (!TouchAreaEnabled || preferences.getBoolean(PREF_TOUCH_LEFT_STICK_FLOATING, false)) return false;
+                    switch (event.getActionMasked()) {
                         case MotionEvent.ACTION_DOWN:
                         case MotionEvent.ACTION_MOVE:
                             // Calculate the joystick movement and move the knob
