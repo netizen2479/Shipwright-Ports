@@ -34,6 +34,7 @@ final class TouchLayoutEditor {
                       Button gear, View[] controls, String[] labels) {
         this.activity = activity;
         this.prefs = prefs;
+        active = prefs.getString(ACTIVE, ORIGINAL);
         this.group = group;
         this.gear = gear;
         this.controls = controls;
@@ -68,14 +69,27 @@ final class TouchLayoutEditor {
 
     View anchor(View button) { return faceAnchors.get(button); }
 
+    private static final String ACTIVE = "touch.profile.active";
+    private static final String NAMES = "touch.profile.names";
+    private static final String ORIGINAL = "Principal";
+    private String active;
+
+    String profileKey(String key) {
+        return prefix(active) + key;
+    }
+
+    private String prefix(String name) {
+        return ORIGINAL.equals(name) ? "" : "touch.profile." + name.length() + "." + name + ".";
+    }
+
     private String key(View view, String setting) {
-        return "ocarina.v04." + view.getResources().getResourceEntryName(view.getId()) + "." + setting;
+        return profileKey("ocarina.v04." + view.getResources().getResourceEntryName(view.getId()) + "." + setting);
     }
 
     private int percent(View view, String setting) {
         int fallback = 100;
         if (faceAnchors.containsKey(view)) {
-            fallback = prefs.getInt(setting.equals("size") ? "ocarinaActionSize" : "ocarinaActionOpacity", 100);
+            fallback = prefs.getInt(profileKey(setting.equals("size") ? "ocarinaActionSize" : "ocarinaActionOpacity"), 100);
         }
         return prefs.getInt(key(view, setting), fallback);
     }
@@ -112,7 +126,7 @@ final class TouchLayoutEditor {
         float x = v.getLeft(), y = v.getTop();
         if (anchor != null) {
             View parent = (View) anchor.getParent();
-            float legacy = prefs.getInt("ocarinaActionSize", 100) / 100f;
+            float legacy = prefs.getInt(profileKey("ocarinaActionSize"), 100) / 100f;
             x = parent.getX() + parent.getWidth()/2f + legacy * (anchor.getLeft() + anchor.getWidth()/2f - parent.getWidth()/2f) - v.getWidth()/2f;
             y = parent.getY() + parent.getHeight()/2f + legacy * (anchor.getTop() + anchor.getHeight()/2f - parent.getHeight()/2f) - v.getHeight()/2f;
         }
@@ -136,13 +150,16 @@ final class TouchLayoutEditor {
     void open() {
         editing = true;
         gear.setText("✓");
+        gear.setOnLongClickListener(v -> { profiles(); return true; });
         gear.setContentDescription("Terminar edición");
         shield.setVisibility(View.VISIBLE);
         refresh();
-        android.widget.Toast.makeText(activity, "Arrastra un control o tócalo para ajustarlo. Toca el fondo para ver la lista.", android.widget.Toast.LENGTH_LONG).show();
+        android.widget.Toast.makeText(activity, "Arrastra un control o tócalo para ajustarlo. Mantén pulsado ✓ para cambiar de perfil.", android.widget.Toast.LENGTH_LONG).show();
     }
 
     void close() {
+        gear.setOnLongClickListener(null);
+        gear.setLongClickable(false);
         editing = false;
         selected = null;
         dragged = false;
@@ -197,11 +214,62 @@ final class TouchLayoutEditor {
         return true;
     }
 
+    private void profiles() {
+        java.util.TreeSet<String> names = new java.util.TreeSet<>(
+                prefs.getStringSet(NAMES, java.util.Collections.singleton(ORIGINAL)));
+        String[] items = names.toArray(new String[0]);
+        new AlertDialog.Builder(activity).setTitle("Perfil de controles")
+                .setSingleChoiceItems(items, java.util.Arrays.asList(items).indexOf(active), (dialog, i) -> {
+                    active = items[i];
+                    prefs.edit().putString(ACTIVE, active).apply();
+                    dialog.dismiss();
+                    refresh();
+                })
+                .setPositiveButton("Crear copia", (dialog, which) -> copyProfile(names))
+                .setNegativeButton("Cerrar", null).show();
+    }
+
+    private void copyProfile(java.util.Set<String> names) {
+        android.widget.EditText input = new android.widget.EditText(activity);
+        input.setSingleLine(true);
+        input.setHint("Nombre del perfil");
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("Copiar " + active)
+                .setView(input).setNegativeButton("Cancelar", null)
+                .setPositiveButton("Guardar", null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+            String name = input.getText().toString().trim();
+            if (name.isEmpty() || names.contains(name)) {
+                input.setError("Escribe un nombre nuevo");
+                return;
+            }
+            SharedPreferences.Editor edit = prefs.edit();
+            String source = prefix(active);
+            String target = prefix(name);
+            for (Map.Entry<String, ?> item : prefs.getAll().entrySet()) {
+                if (!item.getKey().startsWith(source)) continue;
+                String key = item.getKey().substring(source.length());
+                if (!key.startsWith("ocarina.v04.") && !key.equals("ocarinaActionSize")
+                        && !key.equals("ocarinaActionOpacity")) continue;
+                Object value = item.getValue();
+                if (value instanceof Float) edit.putFloat(target + key, (Float)value);
+                if (value instanceof Integer) edit.putInt(target + key, (Integer)value);
+            }
+            names.add(name);
+            edit.putStringSet(NAMES, names).putString(ACTIVE, name).apply();
+            active = name;
+            dialog.dismiss();
+            refresh();
+        });
+    }
+
     private void choose() {
-        String[] choices = java.util.Arrays.copyOf(labels, labels.length + 1);
+        String[] choices = java.util.Arrays.copyOf(labels, labels.length + 2);
         choices[labels.length] = "Ajustar grupo ABXY";
+        choices[labels.length + 1] = "Perfiles · " + active;
         new AlertDialog.Builder(activity).setTitle("Controles táctiles").setItems(choices, (d,i) -> {
                     if (i == controls.length) activity.showOcarinaTouchSettings();
+                    else if (i == controls.length + 1) profiles();
                     else settings(controls[i]);
                 })
                 .setPositiveButton("Cerrar", null).setNeutralButton("Restaurar todo", (d,i) -> {
@@ -209,7 +277,7 @@ final class TouchLayoutEditor {
                             .setNegativeButton("Cancelar", null).setPositiveButton("Restaurar", (dialog,which) -> {
                                 SharedPreferences.Editor edit = prefs.edit();
                                 for (View v : controls) clear(edit, v);
-                                edit.remove("ocarinaActionSize").remove("ocarinaActionOpacity").apply();
+                                edit.remove(profileKey("ocarinaActionSize")).remove(profileKey("ocarinaActionOpacity")).apply();
                                 refresh();
                             }).show();
                 }).show();

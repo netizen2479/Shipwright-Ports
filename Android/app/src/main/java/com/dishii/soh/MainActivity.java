@@ -1133,14 +1133,14 @@ public class MainActivity extends SDLActivity{
         panel.setOrientation(LinearLayout.VERTICAL);
         int pad = dpToPixels(20);
         panel.setPadding(pad, pad, pad, pad);
-        addOcarinaTouchSlider(panel, "Tamaño ABXY", "ocarinaActionSize", 60);
-        addOcarinaTouchSlider(panel, "Opacidad ABXY", "ocarinaActionOpacity", 20);
+        addOcarinaTouchSlider(panel, "Tamaño ABXY", touchEditor.profileKey("ocarinaActionSize"), 60);
+        addOcarinaTouchSlider(panel, "Opacidad ABXY", touchEditor.profileKey("ocarinaActionOpacity"), 20);
         new AlertDialog.Builder(this)
                 .setTitle("OcarinaNative - Controles")
                 .setView(panel)
                 .setPositiveButton("Cerrar", null)
                 .setNeutralButton("Restaurar", (dialog, which) -> {
-                    preferences.edit().remove("ocarinaActionSize").remove("ocarinaActionOpacity").apply();
+                    preferences.edit().remove(touchEditor.profileKey("ocarinaActionSize")).remove(touchEditor.profileKey("ocarinaActionOpacity")).apply();
                     applyOcarinaTouchSettings();
                 }).show();
     }

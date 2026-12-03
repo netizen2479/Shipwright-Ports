@@ -1,6 +1,8 @@
 name: Android Test APK
 
 on:
+  push:
+    branches: [ocarina-v0.5]
   workflow_dispatch:
 
 jobs:
