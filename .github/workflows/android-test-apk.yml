@@ -52,17 +52,27 @@ jobs:
             -PkeyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
 
       - name: Prepare APK artifact
+        id: package
+        shell: bash
         run: |
-          APK=$(find Android/app/build/outputs/apk/release -name 'soh_release_*.apk' | head -1)
-          cp "$APK" "soh-test-${{ github.run_number }}.apk"
-          sha256sum "soh-test-${{ github.run_number }}.apk" > "soh-test-${{ github.run_number }}.apk.sha256"
+          VERSION=$(sed -nE 's/^def androidAppVersionName = "[^"]*-OcarinaNative-(v[0-9]+\.[0-9]+(\.[0-9]+)?)"$/\1/p' Android/app/build.gradle)
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "No se encontró una versión válida de OcarinaNative." >&2
+            exit 1
+          fi
+          SOURCE="Android/app/build/outputs/apk/release/soh_release_test-${{ github.run_number }}.apk"
+          NAME="OcarinaNative-$VERSION"
+          test -s "$SOURCE"
+          cp "$SOURCE" "$NAME.apk"
+          sha256sum "$NAME.apk" > "$NAME.apk.sha256"
+          printf 'name=%s\n' "$NAME" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: soh-test-apk
+          name: ${{ steps.package.outputs.name }}
           path: |
-            soh-test-${{ github.run_number }}.apk
-            soh-test-${{ github.run_number }}.apk.sha256
+            ${{ steps.package.outputs.name }}.apk
+            ${{ steps.package.outputs.name }}.apk.sha256
           if-no-files-found: error
           retention-days: 14

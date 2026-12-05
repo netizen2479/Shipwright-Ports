@@ -1,7 +1,7 @@
 # OcarinaNative: 14 mejoras por bloques
 
 Base verificada: v0.5 (4afe7b6). Mantener v0.4 estable y v0.5 sin Release.
-Compilar y probar cada bloque en una rama separada antes de integrarlo.
+Los bloques sirven para organizar el trabajo. Cada versión reúne varias mejoras relacionadas y se prueba como un conjunto. El APK y el ZIP del artefacto se identifican solo por la versión.
 No hace falta compartir ROM, credenciales ni partidas reales para las pruebas.
 
 | Bloque | Alcance | Prueba de salida |
@@ -22,4 +22,4 @@ No hace falta compartir ROM, credenciales ni partidas reales para las pruebas.
 
 ## Compilación de prueba
 
-En GitHub Actions, ejecuta **Android Test APK** con la rama `ocarina-v0.6-bloque-1`. El artefacto `soh-test-apk` incluye el APK y su SHA-256. No se crea una Release ni se cambia `main`.
+En GitHub Actions, ejecuta **Android Test APK** con la rama `ocarina-v0.6-bloque-1`. Para esta versión, el artefacto `OcarinaNative-v0.6` incluye `OcarinaNative-v0.6.apk` y `OcarinaNative-v0.6.apk.sha256`. No se crea una Release ni se cambia `main`.
