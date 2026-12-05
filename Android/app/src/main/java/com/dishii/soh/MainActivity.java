@@ -102,6 +102,7 @@ public class MainActivity extends SDLActivity{
         }
 
         setupControllerOverlay();
+        if (touchEditor != null) touchEditor.restoreDocumentState(savedInstanceState);
         attachController();
 
         Log.i("SoH", "onCreate complete");
@@ -731,8 +732,15 @@ public class MainActivity extends SDLActivity{
     private native void nativeDialogResult(int result);
 
     @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (touchEditor != null) touchEditor.saveDocumentState(state);
+    }
+
+    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (touchEditor != null && touchEditor.documentResult(requestCode, resultCode, data)) return;
 
         if (requestCode == FILE_PICKER_REQUEST_CODE && resultCode == RESULT_OK && data != null) {
             // Handle file selection
@@ -1140,7 +1148,9 @@ public class MainActivity extends SDLActivity{
                 .setView(panel)
                 .setPositiveButton("Cerrar", null)
                 .setNeutralButton("Restaurar", (dialog, which) -> {
+                    java.util.Map<String, Object> before = touchEditor.snapshot();
                     preferences.edit().remove(touchEditor.profileKey("ocarinaActionSize")).remove(touchEditor.profileKey("ocarinaActionOpacity")).apply();
+                    touchEditor.remember(before);
                     applyOcarinaTouchSettings();
                 }).show();
     }
@@ -1155,14 +1165,18 @@ public class MainActivity extends SDLActivity{
         slider.setProgress(initial - minimum);
         panel.addView(slider);
         slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            private java.util.Map<String, Object> session;
             public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                java.util.Map<String, Object> before = session == null ? touchEditor.snapshot() : null;
                 int value = minimum + progress;
                 label.setText(name + ": " + value + "%");
                 preferences.edit().putInt(key, value).apply();
+                touchEditor.remember(before);
                 applyOcarinaTouchSettings();
             }
-            public void onStartTrackingTouch(android.widget.SeekBar bar) {}
-            public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+            public void onStartTrackingTouch(android.widget.SeekBar bar) { session = touchEditor.snapshot(); }
+            public void onStopTrackingTouch(android.widget.SeekBar bar) { touchEditor.remember(session); session = null; }
         });
     }
 
