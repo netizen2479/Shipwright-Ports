@@ -19,3 +19,7 @@ No hace falta compartir ROM, credenciales ni partidas reales para las pruebas.
 4. Toca un espacio libre y activa la cuadrícula. Toca un control, usa una flecha y verifica que solo se mueve ese control.
 5. Exporta la copia a la tarjeta SD mediante el selector de Android. Importa como perfil nuevo, sin sobrescribir. Comprueba también que cancelar conserva lo anterior.
 6. Renombra y elimina solo un perfil de prueba. Cierra y abre el juego; confirma que los perfiles restantes, el mando, los controles normales y las partidas siguen accesibles.
+
+## Compilación de prueba
+
+En GitHub Actions, ejecuta **Android Test APK** con la rama `ocarina-v0.6-bloque-1`. El artefacto `soh-test-apk` incluye el APK y su SHA-256. No se crea una Release ni se cambia `main`.
