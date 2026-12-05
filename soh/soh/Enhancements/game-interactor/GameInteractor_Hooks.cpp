@@ -2,6 +2,7 @@
 
 #if defined(__ANDROID__)
 #include "soh/SaveManager.h"
+#include "variables.h" // gSaveContext and its loaded quest ID
 #include <jni.h>
 #include <SDL2/SDL.h>
 
