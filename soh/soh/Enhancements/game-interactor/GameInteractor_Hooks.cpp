@@ -1,5 +1,64 @@
 #include "GameInteractor_Hooks.h"
 
+#if defined(__ANDROID__)
+#include "soh/SaveManager.h"
+#include <jni.h>
+#include <SDL2/SDL.h>
+
+extern "C" PlayState* gPlayState;
+
+namespace {
+enum class OcarinaPlayMode : jint { NoGame = 0, Normal = 1, Randomizer = 2 };
+
+void SyncOcarinaPlayMode() {
+    // This hook runs on SDLThread. SDL joins it on Activity destruction, so the
+    // initial mode is delivered again for each new Activity/native game thread.
+    static thread_local jint lastSent = -1;
+    static thread_local bool callbackMissing = false;
+    const bool isPlayingSlot = gPlayState != nullptr && gSaveContext.gameMode == GAMEMODE_NORMAL &&
+                               gSaveContext.fileNum >= 0 && gSaveContext.fileNum < SaveManager::MaxFiles;
+    // Quest ID belongs to the loaded slot; generating a seed in File Select does not count.
+    const auto playMode = isPlayingSlot ? (IS_RANDO ? OcarinaPlayMode::Randomizer : OcarinaPlayMode::Normal)
+                                        : OcarinaPlayMode::NoGame;
+    const jint mode = static_cast<jint>(playMode);
+    if (mode == lastSent || callbackMissing) {
+        return;
+    }
+
+    auto* env = static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    if (env == nullptr || env->ExceptionCheck()) {
+        return;
+    }
+    auto activity = static_cast<jobject>(SDL_AndroidGetActivity());
+    if (activity == nullptr) {
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
+        return;
+    }
+    jclass activityClass = env->GetObjectClass(activity);
+    if (activityClass != nullptr) {
+        jmethodID method = env->GetMethodID(activityClass, "setOcarinaPlayModeFromNative", "(I)V");
+        if (method != nullptr) {
+            // Java owns the UI switch and posts to the main looper without waiting here.
+            env->CallVoidMethod(activity, method, mode);
+            if (!env->ExceptionCheck()) {
+                lastSent = mode;
+            }
+        } else {
+            // An older Java Activity has no handler; do not attempt lookup every frame.
+            callbackMissing = true;
+        }
+        env->DeleteLocalRef(activityClass);
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+    }
+    env->DeleteLocalRef(activity);
+}
+} // namespace
+#endif
+
 // MARK: - Gameplay
 
 void GameInteractor_ExecuteOnZTitleInit(void* gameState) {
@@ -22,6 +81,9 @@ void GameInteractor_ExecuteOnGameStateMainStart() {
     // Cleanup all hooks at the start of each frame
     GameInteractor::Instance->RemoveAllQueuedHooks();
 
+#if defined(__ANDROID__)
+    SyncOcarinaPlayMode();
+#endif
     GameInteractor::Instance->ExecuteHooks<GameInteractor::OnGameStateMainStart>();
 }
 

@@ -181,14 +181,13 @@ final class TouchLayoutEditor {
     }
 
     void close() {
-        gear.setOnLongClickListener(null);
-        gear.setLongClickable(false);
+        gear.setOnLongClickListener(v -> { activity.showOcarinaInputProfiles(); return true; });
         editing = false;
         selected = null;
         dragged = false;
         shield.setVisibility(View.GONE);
         gear.setText("⚙");
-        gear.setContentDescription("Editor de controles");
+        gear.setContentDescription("Editor de controles. Mantén pulsado para perfiles y mandos.");
     }
 
     private boolean editGesture(MotionEvent e) {
@@ -265,6 +264,20 @@ final class TouchLayoutEditor {
         place(control, control.getX() + step * dx, control.getY() + step * dy);
         storePosition(control);
         refresh();
+    }
+
+    java.util.Set<String> profileNames() { return names(); }
+
+    boolean hasProfile(String name) { return name != null && names().contains(name); }
+
+    void applyAutomaticProfile(String preferred) {
+        if (editing) return;
+        String selected = hasProfile(preferred) ? preferred : prefs.getString(ACTIVE, ORIGINAL);
+        if (!hasProfile(selected)) selected = ORIGINAL;
+        if (!selected.equals(active)) {
+            active = selected;
+            refresh();
+        }
     }
 
     private java.util.Set<String> names() {
@@ -344,6 +357,7 @@ final class TouchLayoutEditor {
                 .setSingleChoiceItems(labels, java.util.Arrays.asList(choices).indexOf(active), (dialog, i) -> {
                     active = choices[i];
                     prefs.edit().putString(ACTIVE, active).apply();
+                    activity.onOcarinaManualProfileSelected();
                     dialog.dismiss();
                     refresh();
                 })
@@ -399,6 +413,7 @@ final class TouchLayoutEditor {
                 java.util.Set<String> favorites = new java.util.HashSet<>(prefs.getStringSet(FAVORITES, java.util.Collections.emptySet()));
                 if (favorites.remove(previous)) favorites.add(name);
                 edit.putStringSet(FAVORITES, favorites);
+                OcarinaInputProfiles.updateProfileReferences(prefs, edit, previous, name);
             }
             assign(edit, name, values);
             names.add(name);
@@ -408,6 +423,7 @@ final class TouchLayoutEditor {
                 if (stack != null) undo.put(name, stack);
             }
             active = name;
+            activity.onOcarinaManualProfileSelected();
             dialog.dismiss();
             refresh();
         });
@@ -425,10 +441,14 @@ final class TouchLayoutEditor {
                     favorites.remove(target);
                     SharedPreferences.Editor edit = prefs.edit();
                     assign(edit, target, java.util.Collections.emptyMap());
+                    OcarinaInputProfiles.updateProfileReferences(prefs, edit, target, null);
+                    String manual = prefs.getString(ACTIVE, ORIGINAL);
+                    if (target.equals(manual) || !names.contains(manual)) manual = ORIGINAL;
                     edit.putStringSet(NAMES, new java.util.HashSet<>(names)).putStringSet(FAVORITES, favorites)
-                            .putString(ACTIVE, ORIGINAL).apply();
+                            .putString(ACTIVE, manual).apply();
                     undo.remove(target);
-                    active = ORIGINAL;
+                    active = manual;
+                    activity.onOcarinaManualProfileSelected();
                     refresh();
                 }).show();
     }

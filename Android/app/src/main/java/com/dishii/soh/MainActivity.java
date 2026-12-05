@@ -102,7 +102,10 @@ public class MainActivity extends SDLActivity{
         }
 
         setupControllerOverlay();
-        if (touchEditor != null) touchEditor.restoreDocumentState(savedInstanceState);
+        if (touchEditor != null) {
+            touchEditor.restoreDocumentState(savedInstanceState);
+            inputProfiles = new OcarinaInputProfiles(this, preferences, touchEditor, this::applyOcarinaInputProfiles);
+        }
         attachController();
 
         Log.i("SoH", "onCreate complete");
@@ -877,7 +880,14 @@ public class MainActivity extends SDLActivity{
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (inputProfiles != null) inputProfiles.start();
+    }
+
+    @Override
     protected void onPause() {
+        if (inputProfiles != null) inputProfiles.stop();
         super.onPause();
         setItemButtonHeld(false);
         mIsAiming = false;
@@ -995,7 +1005,8 @@ public class MainActivity extends SDLActivity{
         editorButton.setTextSize(20);
         editorButton.setTextColor(0xFFF6E8BC);
         editorButton.setBackgroundResource(R.drawable.ic_button);
-        editorButton.setContentDescription("Editor de controles");
+        editorButton.setContentDescription("Editor de controles. Mantén pulsado para perfiles y mandos.");
+        editorButton.setOnLongClickListener(v -> { showOcarinaInputProfiles(); return true; });
 
         androidx.constraintlayout.widget.ConstraintLayout.LayoutParams editorParams =
             new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(
@@ -1016,13 +1027,10 @@ public class MainActivity extends SDLActivity{
         editorButton.setOnClickListener(v -> {
             if (touchEditor.editing) {
                 touchEditor.close();
-                applyTouchControlsVisibility();
+                applyOcarinaInputProfiles();
             } else {
                 overlayView.post(() -> {
-                    long now = android.os.SystemClock.uptimeMillis();
-                    MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0);
-                    getWindow().getDecorView().dispatchTouchEvent(cancel);
-                    cancel.recycle();
+                    cancelOcarinaTouchGesture();
                     DisableTouchArea();
                     buttonGroup.setVisibility(View.VISIBLE);
                     leftJoystick.setVisibility(View.VISIBLE);
@@ -1131,6 +1139,44 @@ public class MainActivity extends SDLActivity{
     }
 
     private TouchLayoutEditor touchEditor;
+    private OcarinaInputProfiles inputProfiles;
+    private int ocarinaPlayMode;
+    private String ocarinaInputContext;
+    private boolean ocarinaManualProfile;
+    private Boolean ocarinaManualVisibility;
+    private boolean ocarinaWasHidden;
+
+    public void setOcarinaPlayModeFromNative(int mode) {
+        runOnUiThread(() -> {
+            if (isDestroyed() || ocarinaPlayMode == mode) return;
+            ocarinaPlayMode = mode;
+            applyOcarinaInputProfiles();
+        });
+    }
+
+    void onOcarinaManualProfileSelected() { ocarinaManualProfile = true; }
+
+    void onOcarinaAutomationSettingsChanged() {
+        ocarinaManualProfile = false;
+        ocarinaManualVisibility = null;
+        if (inputProfiles != null) inputProfiles.refresh();
+    }
+
+    void showOcarinaInputProfiles() {
+        if (inputProfiles != null) inputProfiles.show();
+    }
+
+    private void applyOcarinaInputProfiles() {
+        if (inputProfiles == null || touchEditor == null || isDestroyed()) return;
+        String context = inputProfiles.contextKey(ocarinaPlayMode);
+        if (!context.equals(ocarinaInputContext)) {
+            ocarinaInputContext = context;
+            ocarinaManualProfile = false;
+            ocarinaManualVisibility = null;
+        }
+        if (!ocarinaManualProfile) touchEditor.applyAutomaticProfile(inputProfiles.preferredProfile(ocarinaPlayMode));
+        applyTouchControlsVisibility();
+    }
 
     private void applyOcarinaTouchSettings() {
         if (touchEditor != null) touchEditor.refresh();
@@ -1213,14 +1259,26 @@ public class MainActivity extends SDLActivity{
         button.animate().scaleX(scale).scaleY(scale).setDuration(60).start();
     }
 
+    private void cancelOcarinaTouchGesture() {
+        long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+        getWindow().getDecorView().dispatchTouchEvent(cancel);
+        cancel.recycle();
+    }
+
     private void applyTouchControlsVisibility() {
         if (overlayView == null || (touchEditor != null && touchEditor.editing)) return;
 
         boolean touchControlsDisabled = preferences.getBoolean(PREF_TOUCH_CONTROLS_DISABLED, false);
+        boolean manualHidden = preferences.getBoolean(PREF_TOUCH_CONTROLS_HIDDEN, false);
+        boolean controlsHidden = ocarinaManualVisibility != null ? ocarinaManualVisibility
+                : inputProfiles == null ? manualHidden : inputProfiles.hidden(manualHidden);
+        boolean effectiveHidden = controlsHidden || touchControlsDisabled;
+        if (effectiveHidden && !ocarinaWasHidden) cancelOcarinaTouchGesture();
+        ocarinaWasHidden = effectiveHidden;
         overlayView.setVisibility(touchControlsDisabled ? View.GONE : View.VISIBLE);
 
         if (buttonGroup != null) {
-            boolean controlsHidden = preferences.getBoolean(PREF_TOUCH_CONTROLS_HIDDEN, false);
             buttonGroup.setVisibility(controlsHidden ? View.INVISIBLE : View.VISIBLE);
             if (controlsHidden || touchControlsDisabled || touchControlsMenuVisible) {
                 DisableTouchArea();
@@ -1240,7 +1298,12 @@ public class MainActivity extends SDLActivity{
     private void setupToggleButton(Button button, ViewGroup uiGroup){
         button.setOnClickListener(v -> {
             boolean currentlyHidden = uiGroup.getVisibility() != View.VISIBLE;
-            preferences.edit().putBoolean(PREF_TOUCH_CONTROLS_HIDDEN, !currentlyHidden).apply();
+            if (inputProfiles != null && inputProfiles.hasAutomaticVisibility()) {
+                ocarinaManualVisibility = !currentlyHidden;
+            } else {
+                ocarinaManualVisibility = null;
+                preferences.edit().putBoolean(PREF_TOUCH_CONTROLS_HIDDEN, !currentlyHidden).apply();
+            }
             applyTouchControlsVisibility();
         });
     }

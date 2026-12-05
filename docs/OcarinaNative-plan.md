@@ -23,3 +23,27 @@ No hace falta compartir ROM, credenciales ni partidas reales para las pruebas.
 ## Compilación de prueba
 
 En GitHub Actions, ejecuta **Android Test APK** con la rama `ocarina-v0.6-bloque-1`. Para esta versión, el artefacto `OcarinaNative-v0.6` incluye `OcarinaNative-v0.6.apk` y `OcarinaNative-v0.6.apk.sha256`. No se crea una Release ni se cambia `main`.
+
+## OcarinaNative v0.7 (mejoras 05–08)
+
+Mantén pulsado el engrane, sin entrar al editor, para abrir **Perfiles y mandos**.
+
+- Asigna perfiles táctiles para partida normal y Randomizer. Generar una semilla
+  en la pantalla de selección no cambia el perfil: debe cargarse la partida.
+- Configura por separado los mandos que Android detecte (Bluetooth o USB).
+  El perfil táctil del mando preferido, si está conectado y tiene uno asignado,
+  tiene prioridad sobre el perfil por partida. No cambia el mapeo físico de SDL.
+- El apagado automático de controles está desactivado por defecto. Al habilitarlo,
+  se recupera la visibilidad previa al desconectar el último mando. Cada mando
+  puede seguir el ajuste general, ocultarlos o mostrarlos. El botón táctil de
+  visibilidad sigue disponible con su opción nativa habilitada.
+- El probador muestra presión/liberación, botones sostenidos y valores de ejes.
+  No modifica los eventos que recibe el juego fuera del diálogo.
+- Una selección manual de perfil se mantiene durante el contexto actual; al
+  cambiar de modo o mando vuelve a aplicarse la asignación automática.
+
+**Prueba en Galaxy A05**: crea dos perfiles, abre una partida normal y una
+Randomizer y confirma que cambia el perfil. Comprueba ambos mandos por separado,
+conecta y desconecta con el juego abierto, vuelve del segundo plano y prueba
+botones y palancas. Comprueba que aún puedes abrir el editor y que se conservan
+los perfiles y partidas de v0.6. El artefacto se llama **OcarinaNative-v0.7**.
